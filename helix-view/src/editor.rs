@@ -441,6 +441,8 @@ pub struct Config {
     pub insecure: bool,
     /// Workspace-trust configuration.
     pub workspace_trust: WorkspaceTrustConfig,
+    /// Defines which text objects will be folded when a document is opened.
+    pub fold_textobjects: Vec<String>,
 }
 
 /// User-facing configuration for `[editor.workspace-trust]`.
@@ -1260,6 +1262,7 @@ impl Default for Config {
             enable_steel: false,
             insecure: false,
             workspace_trust: WorkspaceTrustConfig::default(),
+            fold_textobjects: Vec::new(),
         }
     }
 }

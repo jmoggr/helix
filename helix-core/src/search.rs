@@ -1,9 +1,92 @@
+use helix_stdx::rope::RopeSliceExt;
+
+use crate::graphemes::{nth_next_folded_grapheme_boundary, nth_prev_folded_grapheme_boundary};
 use crate::movement::Direction;
+use crate::text_folding::{ropex::RopeSliceFoldExt, FoldAnnotations};
 use crate::RopeSlice;
 
 // TODO: switch to std::str::Pattern when it is stable.
 pub trait CharMatcher {
     fn char_match(&self, ch: char) -> bool;
+}
+
+/// Matches a single grapheme cluster. Used by fold-aware char-search motions, where the
+/// search unit must be a grapheme (not a `char`) so multi-codepoint clusters are handled
+/// correctly.
+pub trait GraphemeMatcher {
+    fn grapheme_match(&self, g: RopeSlice) -> bool;
+}
+
+impl GraphemeMatcher for char {
+    fn grapheme_match(&self, g: RopeSlice) -> bool {
+        g == RopeSlice::from(self.encode_utf8(&mut [0; 4]) as &str)
+    }
+}
+
+impl<F: Fn(RopeSlice) -> bool> GraphemeMatcher for F {
+    fn grapheme_match(&self, g: RopeSlice) -> bool {
+        (*self)(g)
+    }
+}
+
+/// Like `find_nth_char` but operates over graphemes and skips folded ranges.
+pub fn find_folded_nth_next(
+    text: RopeSlice,
+    annotations: &FoldAnnotations,
+    matcher: impl GraphemeMatcher,
+    pos: usize,
+    mut n: usize,
+) -> Option<usize> {
+    if n == 0 {
+        return None;
+    }
+
+    let mut count = 0;
+    for (i, g) in text
+        .folded_graphemes_at(annotations, text.char_to_byte(pos))
+        .skip(1)
+        .enumerate()
+    {
+        if matcher.grapheme_match(g) {
+            count = i + 1;
+            n -= 1;
+            if n == 0 {
+                break;
+            }
+        }
+    }
+
+    (n == 0).then(|| nth_next_folded_grapheme_boundary(text, annotations, pos, count))
+}
+
+/// Like `find_folded_nth_next` but searches backwards.
+pub fn find_folded_nth_prev(
+    text: RopeSlice,
+    annotations: &FoldAnnotations,
+    matcher: impl GraphemeMatcher,
+    pos: usize,
+    mut n: usize,
+) -> Option<usize> {
+    if n == 0 {
+        return None;
+    }
+
+    let mut count = 0;
+    for (i, g) in text
+        .folded_graphemes_at(annotations, text.char_to_byte(pos))
+        .reversed()
+        .enumerate()
+    {
+        if matcher.grapheme_match(g) {
+            count = i + 1;
+            n -= 1;
+            if n == 0 {
+                break;
+            }
+        }
+    }
+
+    (n == 0).then(|| nth_prev_folded_grapheme_boundary(text, annotations, pos, count))
 }
 
 impl CharMatcher for char {
