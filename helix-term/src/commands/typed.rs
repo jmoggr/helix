@@ -174,6 +174,9 @@ fn open_impl(cx: &mut compositor::Context, args: Args, action: Action) -> anyhow
             doc.set_selection(view.id, pos);
             // does not affect opening a buffer without pos
             align_view(doc, view, Align::Center);
+            // Apply `editor.fold-textobjects` to files opened via `:open`/`:edit`
+            // (the picker and CLI paths call this elsewhere).
+            crate::ui::default_folding(cx.editor);
         }
     }
     Ok(())
