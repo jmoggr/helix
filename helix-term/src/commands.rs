@@ -54,7 +54,7 @@ use helix_core::{
 };
 use helix_view::{
     document::{FormatterError, Mode, SCRATCH_BUFFER_NAME},
-    editor::{Action, Motion},
+    editor::Action,
     expansion,
     info::Info,
     input::KeyEvent,
@@ -7351,7 +7351,7 @@ fn toggle_fold(cx: &mut Context) {
     let (view, doc) = current!(cx.editor);
     let text = doc.text().slice(..);
     let cursor = doc.selection(view.id).primary().cursor(text);
-    let loader = cx.editor.syn_loader.load();
+    let loader = cx.editor.syn_loader.load_full();
 
     let Some(syntax) = doc.syntax() else {
         cx.editor

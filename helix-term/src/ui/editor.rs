@@ -126,8 +126,13 @@ impl EditorView {
                 decorations.add_decoration(line_decoration);
             }
 
-            let syntax_highlighter =
-                Self::doc_syntax_highlighter(doc, view_offset.anchor, inner.height, &loader);
+            let syntax_highlighter = Self::doc_syntax_highlighter(
+                doc,
+                &text_annotations,
+                view_offset.anchor,
+                inner.height,
+                &loader,
+            );
             let mut overlays = Vec::new();
 
             overlays.push(Self::overlay_syntax_highlights(
@@ -144,6 +149,7 @@ impl EditorView {
             {
                 if let Some(overlay) = Self::doc_rainbow_highlights(
                     doc,
+                    &text_annotations,
                     view_offset.anchor,
                     inner.height,
                     theme,
