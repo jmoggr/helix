@@ -2585,6 +2585,17 @@ impl Document {
         let scrolloff = self.config.load().scrolloff;
         view.ensure_cursor_in_view(self, scrolloff);
     }
+
+    /// Unfolds any folds in `view` that contain the anchor or head of `selection`.
+    /// Used to reveal a jump target (e.g. goto-definition) that landed inside a
+    /// folded block. No-op if the view has no folds.
+    pub fn reveal_folds_at(&mut self, view: &View, selection: &Selection) {
+        let text = self.text.slice(..);
+        let Some(container) = self.fold_container.get_mut(&view.id) else {
+            return;
+        };
+        container.remove_by_selection(text, selection);
+    }
 }
 
 #[derive(Debug, Default)]

@@ -140,14 +140,28 @@ fn jump_to_position(
     offset_encoding: OffsetEncoding,
     action: Action,
 ) {
-    let doc = match editor.open(path, action) {
-        Ok(id) => doc_mut!(editor, &id),
+    // Detect whether this jump opens a *new* document (vs jumping within one that
+    // is already open) so we only apply `editor.fold-textobjects` to fresh files
+    // and don't clobber folds the user has manually toggled in an open buffer.
+    let old_id = editor.document_id_by_path(&helix_stdx::path::canonicalize(path));
+
+    let doc_id = match editor.open(path, action) {
+        Ok(id) => id,
         Err(err) => {
             let err = format!("failed to open path: {:?}: {:?}", path, err);
             editor.set_error(err);
             return;
         }
     };
+
+    // Fold the freshly-opened file *before* positioning the cursor, because folding
+    // relocates the cursor out of folds. For already-open files we skip this and
+    // only reveal the target below.
+    if old_id != Some(doc_id) {
+        crate::ui::default_folding(editor);
+    }
+
+    let doc = doc_mut!(editor, &doc_id);
     let view = view_mut!(editor);
     // TODO: convert inside server
     let new_range = if let Some(new_range) = lsp_range_to_range(doc.text(), range, offset_encoding)
@@ -159,7 +173,10 @@ fn jump_to_position(
     };
     // we flip the range so that the cursor sits on the start of the symbol
     // (for example start of the function).
-    doc.set_selection(view.id, Selection::single(new_range.head, new_range.anchor));
+    let selection = Selection::single(new_range.head, new_range.anchor);
+    doc.set_selection(view.id, selection.clone());
+    // Reveal the jump target: if it landed inside a folded block, unfold that block.
+    doc.reveal_folds_at(view, &selection);
     if action.align_view(view, doc.id()) {
         align_view(doc, view, Align::Center);
     }
