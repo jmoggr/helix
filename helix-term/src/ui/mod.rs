@@ -437,17 +437,17 @@ pub fn default_folding(editor: &mut Editor) {
     use crate::commands::typed::{fold_textobjects, FOLD_SIGNATURE};
     use helix_core::command_line::Args;
 
-    let textobjects = editor.config.load().fold_textobjects.join(" ");
+    let loader = editor.syn_loader.load();
+    let (view, doc) = current!(editor);
+
+    let textobjects = doc.fold_textobjects().join(" ");
     if textobjects.is_empty() {
         return;
     }
 
-    let loader = editor.syn_loader.load();
-
     let str = format!("--document {textobjects}");
     let args = Args::parse(&str, FOLD_SIGNATURE, true, |token| Ok(token.content)).unwrap();
 
-    let (view, doc) = current!(editor);
     _ = fold_textobjects(doc, view, &loader, args);
 }
 

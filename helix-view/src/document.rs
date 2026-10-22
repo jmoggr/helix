@@ -2388,6 +2388,12 @@ impl Document {
             .unwrap_or_else(|| self.config.load().text_width)
     }
 
+    pub fn fold_textobjects(&self) -> Vec<String> {
+        self.language_config()
+            .and_then(|config| config.fold_textobjects.clone())
+            .unwrap_or_else(|| self.config.load().fold_textobjects.clone())
+    }
+
     pub fn text_format(&self, mut viewport_width: u16, theme: Option<&Theme>) -> TextFormat {
         let config = self.config.load();
         let text_width = self.text_width();
